@@ -1,0 +1,11 @@
+# Core runtime (tested with torch 2.6.0 + CUDA 12.4).
+torch>=2.3
+torchvision>=0.18
+numpy<2
+Pillow
+opencv-python
+pyyaml
+imageio-ffmpeg
+lpips
+# The 2DGS renderer and the tests are written against the gsplat 1.4 API.
+gsplat==1.4.0

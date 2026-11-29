@@ -1,0 +1,31 @@
+[project]
+name = "everscene"
+version = "0.1.0"
+description = "A streaming (frame-block-causal) VGGT-Omega and a dynamic-Gaussian novel-view-synthesis head that together maintain a 4D memory of a scene from posed monocular video."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+dependencies = [
+    "torch>=2.3",
+    "torchvision>=0.18",
+    "numpy<2",
+    "Pillow",
+    "opencv-python",
+    "pyyaml",
+    "imageio-ffmpeg",
+    "lpips",
+    "gsplat==1.4.0",
+]
+
+[project.optional-dependencies]
+wandb = ["wandb"]
+data = ["gdown", "requests"]
+test = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["memento*"]

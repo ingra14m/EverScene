@@ -1,0 +1,256 @@
+# Stage 20: dense residual colour.
+#
+# One Gaussian per pixel (magic_num 256 keeps all 256 pixels of a 16x16 patch) with colour
+# decoded as the source pixel plus a predicted residual (gs_pixel_color). Adds three
+# handheld corpora converted to the aria4dgt layout (TUM RGB-D, COP3D, ARKitTrack), each
+# as a landscape (400x544) and a portrait (544x400) spec. The TUM allowlist excludes the
+# TUM evaluation sequences (freiburg2_desk_with_person, freiburg3_sitting_halfsphere,
+# freiburg3_walking_halfsphere) and every sequence of the same scenes.
+#
+# Parent:  resume from the base model. Zero the colour channels of the Gaussian head's
+#          output projection and their AdamW moments, so training starts from
+#          "colour = source pixel", and stage the result as this run's latest.pt:
+#            python scripts/training/reset_color_projection.py \
+#              outputs/recipe/10_base/ckpt/step_016000.pt \
+#              outputs/recipe/20_dense/ckpt/latest.pt
+#          Weights, AdamW moments, scheduler and step (16000) are restored from it.
+# GPUs:    32 (4 nodes x 8, 80 GB each).
+# Steps:   LR horizon 24000. Stop at step 19500, once
+#          ckpt/step_019500.pt exists (it seeds stage 30; ckpt_keep_last prunes it at
+#          step 21500).
+# Launch:  run on each of the 4 nodes (NODE_RANK = 0..3):
+#            NNODES=4 NODE_RANK=<rank> MASTER_ADDR=<node-0 address> \
+#              bash scripts/training/train.sh configs/training/20_dense.yaml
+
+agg_use_checkpoint: true
+align_cameras: true
+anchor_frames: 8
+anchor_scale: true
+background_color: [1.0, 1.0, 1.0]
+base_checkpoint: checkpoints/vggt_omega_1b_512.pt
+batch_size: 1
+causal: true
+causal_keep_specials: false
+causal_window_max: 56
+causal_window_min: 16
+ckpt_every: 500
+ckpt_keep_last: 4
+data:
+  datasets:
+  - {name: aria4dgt, root: data/ego-exo4d, cache_root: cache/ego-exo4d, weight: 0.2, samples_per_seq: 256}
+  - {name: aria4dgt, root: data/nymeria, cache_root: cache/nymeria, weight: 0.3, samples_per_seq: 256}
+  - {name: aria4dgt, root: data/aea, cache_root: cache/aea, weight: 0.1, samples_per_seq: 256}
+  - {name: aria4dgt, root: data/hot3d, cache_root: cache/hot3d, weight: 0.1, samples_per_seq: 256}
+  - {name: aria4dgt, root: data/adt, cache_root: cache/adt, weight: 0.1, samples_per_seq: 256}
+  - name: aria4dgt
+    root: data/tum
+    cache_root: cache/tum_handheld_landscape
+    weight: 0.2
+    samples_per_seq: 256
+    image_shape: [400, 544]
+    load_depth: true
+    load_flow: false
+    loaded_to_seconds: 1.0
+    sequence_allowlist: &tum_allowlist
+    - rgbd_dataset_freiburg1_360
+    - rgbd_dataset_freiburg1_desk
+    - rgbd_dataset_freiburg1_desk2
+    - rgbd_dataset_freiburg1_floor
+    - rgbd_dataset_freiburg1_plant
+    - rgbd_dataset_freiburg1_room
+    - rgbd_dataset_freiburg1_rpy
+    - rgbd_dataset_freiburg1_teddy
+    - rgbd_dataset_freiburg1_xyz
+    - rgbd_dataset_freiburg2_360_hemisphere
+    - rgbd_dataset_freiburg2_360_kidnap
+    - rgbd_dataset_freiburg2_coke
+    - rgbd_dataset_freiburg2_dishes
+    - rgbd_dataset_freiburg2_flowerbouquet
+    - rgbd_dataset_freiburg2_flowerbouquet_brownbackground
+    - rgbd_dataset_freiburg2_large_no_loop
+    - rgbd_dataset_freiburg2_large_with_loop
+    - rgbd_dataset_freiburg2_metallic_sphere
+    - rgbd_dataset_freiburg2_metallic_sphere2
+    - rgbd_dataset_freiburg2_pioneer_360
+    - rgbd_dataset_freiburg2_pioneer_slam
+    - rgbd_dataset_freiburg2_pioneer_slam2
+    - rgbd_dataset_freiburg2_pioneer_slam3
+    - rgbd_dataset_freiburg3_cabinet
+    - rgbd_dataset_freiburg3_large_cabinet
+    - rgbd_dataset_freiburg3_nostructure_notexture_far
+    - rgbd_dataset_freiburg3_nostructure_notexture_near_withloop
+    - rgbd_dataset_freiburg3_nostructure_texture_far
+    - rgbd_dataset_freiburg3_nostructure_texture_near_withloop
+    - rgbd_dataset_freiburg3_structure_notexture_far
+    - rgbd_dataset_freiburg3_structure_notexture_near
+    - rgbd_dataset_freiburg3_structure_texture_far
+    - rgbd_dataset_freiburg3_structure_texture_near
+  - name: aria4dgt
+    root: data/tum
+    cache_root: cache/tum_handheld_portrait
+    weight: 0.2
+    samples_per_seq: 256
+    image_shape: [544, 400]
+    load_depth: true
+    load_flow: false
+    loaded_to_seconds: 1.0
+    sequence_allowlist: *tum_allowlist
+  - name: aria4dgt
+    root: data/cop3d
+    cache_root: cache/cop3d_handheld_landscape
+    weight: 0.1
+    samples_per_seq: 256
+    image_shape: [400, 544]
+    load_depth: true
+    load_flow: false
+    loaded_to_seconds: 1.0
+  - name: aria4dgt
+    root: data/cop3d
+    cache_root: cache/cop3d_handheld_portrait
+    weight: 0.1
+    samples_per_seq: 256
+    image_shape: [544, 400]
+    load_depth: true
+    load_flow: false
+    loaded_to_seconds: 1.0
+  - name: aria4dgt
+    root: data/arkittrack
+    cache_root: cache/arkittrack_handheld_landscape
+    weight: 0.2
+    samples_per_seq: 256
+    image_shape: [400, 544]
+    load_depth: true
+    load_flow: false
+    loaded_to_seconds: 1.0
+  - name: aria4dgt
+    root: data/arkittrack
+    cache_root: cache/arkittrack_handheld_portrait
+    weight: 0.2
+    samples_per_seq: 256
+    image_shape: [544, 400]
+    load_depth: true
+    load_flow: false
+    loaded_to_seconds: 1.0
+  exp_jitter: false
+  exp_jitter_bias: 0.05
+  exp_jitter_gain: 0.25
+  exp_jitter_gamma: 0.15
+  fps: 15.0
+  fps_set: []
+  future_dir_deg: 75.0
+  future_frac: 0.0
+  future_max_s: 30.0
+  future_min_s: 2.0
+  future_prox: 2.0
+  image_shape: [512, 512]
+  load_depth: true
+  load_flow: true
+  mono_per_stream: 1
+  mono_shape: [256, 256]
+  mono_targets: false
+  num_input: 64
+  num_target: 128
+  seed: 0
+  target_mode: superset
+emit_ramp_end: 0
+emit_ramp_start: 0
+emit_stride_set: [1]
+feedback_input: false
+feedback_p: 0.5
+feedback_ramp_end: 0
+feedback_ramp_start: 0
+gaussian_stride: 1
+gs_duration_floor: 0.06
+gs_duration_log: true
+gs_duration_max: 4000.0
+gs_footprint_cap: 0.12
+gs_footprint_mult_max: 8.0
+gs_footprint_mult_min: 0.25
+gs_ms3_clamp: 0.0001
+gs_ms3_downmax_mult: 8.0
+gs_omega_clamp: 0.0001
+gs_omega_downmax_mult: 8.0
+gs_pixel_color: true
+gs_scale_footprint: true
+gs_scale_max: 0.03
+gs_scale_min: 0.001
+gs_student: true
+gs_velocity_max: 2.0
+log_every: 20
+loss:
+  conf_percentile: 0.3
+  covt_flow_gate: true
+  covt_motion_thresh: 0.05
+  covt_prefer_long: true
+  covt_scale_veto: 0.024
+  distill_decay_end: 8000
+  distill_decay_start: 2000
+  flow_motion_thresh: 30.0
+  lpips_alex_scale: 1.0
+  lpips_chunk: 8
+  lpips_max_views: 32
+  lpips_net: vgg
+  lpips_novel_only: true
+  lpips_ramp_end: 1
+  lpips_ramp_start: 0
+  mover_band_hi: 0.1
+  mover_band_lo: 0.03
+  occ_ramp_end: 1
+  occ_ramp_start: 0
+  reg_ramp_start: 2000
+  w_bidir_distill: 0.0
+  w_covt: 0.001
+  w_depth: 0.0
+  w_depth_distill: 0.0
+  w_depth_gt: 0.1
+  w_depth_gt_ssim: 0.04
+  w_distort: 0.0
+  w_l1: 1.0
+  w_lpips: 0.75
+  w_lpips_alex: 0.0
+  w_mono: 0.0
+  w_mover_band: 0.005
+  w_ms3: 0.005
+  w_ms3_static: 0.002
+  w_mse: 0.0
+  w_normal: 0.0
+  w_occ: 0.001
+  w_omega: 0.002
+  w_scale: 0.0001
+  w_ssim: 0.3
+  w_static: 0.0
+magic_coverage: 2
+magic_num: 256
+magic_patch: 16
+ms3_deg: 4
+multiscale: false
+num_workers: 8
+omega_deg: 2
+optim:
+  backbone_lr_mult: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  grad_clip: 0.5
+  lr: 5.0e-05
+  max_steps: 24000
+  min_lr_ratio: 0.05
+  warmup_steps: 500
+  weight_decay: 0.05
+output_dir: outputs/recipe/20_dense
+renderer: 2dgs
+scene_mem_adapter: false
+scene_mem_gate_init: 0.0
+scene_mem_grid: 4
+scene_mem_novelty: 0.0
+scene_mem_tokens: 0
+seed: 0
+self_scale: false
+self_scale_warmup: 500
+static_bit: false
+train_backbone: true
+use_magic_predictor: true
+viz_every: 500
+wandb_project: ''
+warmstart_from: ''
+warmstart_old_ms3_deg: 4
+warmstart_old_omega_deg: 2

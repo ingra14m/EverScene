@@ -1,0 +1,155 @@
+# Stage 00: bidirectional dynamic initialization on Ego-Exo4D.
+#
+# Fine-tunes the VGGT-Omega 1B backbone (at 0.1x the head LR) together with a trainable
+# student depth head and a FreeTimeGS Gaussian head. Attention is bidirectional over 32
+# input frames; 16 held-out frames are the targets (target_mode: disjoint). 3DGS renderer,
+# one Gaussian per 2x2 pixel block, motion polynomial degrees 2 (position) / 1 (rotation),
+# depth distillation to the frozen base model decayed over steps 10000-30000.
+#
+# Parent:  none; starts from checkpoints/vggt_omega_1b_512.pt.
+# GPUs:    32 (4 nodes x 8, batch 1 per GPU).
+# Steps:   LR horizon 80000. Stop at step 78000;
+#          ckpt/step_078000.pt seeds stage 01.
+# Launch:  run on each of the 4 nodes (NODE_RANK = 0..3):
+#            NNODES=4 NODE_RANK=<rank> MASTER_ADDR=<node-0 address> \
+#              bash scripts/training/train.sh configs/training/00_init_bidirectional.yaml
+
+agg_use_checkpoint: true
+align_cameras: false
+anchor_frames: 8
+anchor_scale: false
+background_color: [1.0, 1.0, 1.0]
+base_checkpoint: checkpoints/vggt_omega_1b_512.pt
+batch_size: 1
+causal: false
+causal_keep_specials: false
+causal_window_max: 56
+causal_window_min: 16
+ckpt_every: 2000
+ckpt_keep_last: 3
+data:
+  datasets:
+  - {name: aria4dgt, root: data/ego-exo4d, cache_root: cache/ego-exo4d, weight: 1.0, samples_per_seq: 256}
+  exp_jitter: false
+  exp_jitter_bias: 0.05
+  exp_jitter_gain: 0.25
+  exp_jitter_gamma: 0.15
+  fps: 15.0
+  fps_set: []
+  future_dir_deg: 75.0
+  future_frac: 0.0
+  future_max_s: 30.0
+  future_min_s: 2.0
+  future_prox: 2.0
+  image_shape: [512, 512]
+  load_depth: false
+  load_flow: false
+  mono_per_stream: 1
+  mono_shape: [256, 256]
+  mono_targets: false
+  num_input: 32
+  num_target: 16
+  seed: 0
+  target_mode: disjoint
+emit_ramp_end: 0
+emit_ramp_start: 0
+emit_stride_set: [1]
+feedback_input: false
+feedback_p: 0.5
+feedback_ramp_end: 0
+feedback_ramp_start: 0
+gaussian_stride: 2
+gs_duration_floor: 0.0
+gs_duration_log: false
+gs_duration_max: 4.0
+gs_footprint_cap: 0.12
+gs_footprint_mult_max: 8.0
+gs_footprint_mult_min: 0.25
+gs_ms3_clamp: 0.0
+gs_ms3_downmax_mult: 4.0
+gs_omega_clamp: 0.0
+gs_omega_downmax_mult: 4.0
+gs_pixel_color: false
+gs_scale_footprint: false
+gs_scale_max: 0.03
+gs_scale_min: 0.001
+gs_student: true
+gs_velocity_max: 3.0
+log_every: 20
+loss:
+  conf_percentile: 0.3
+  covt_flow_gate: false
+  covt_motion_thresh: 0.0
+  covt_prefer_long: false
+  covt_scale_veto: 0.0
+  distill_decay_end: 30000
+  distill_decay_start: 10000
+  flow_motion_thresh: 30.0
+  lpips_alex_scale: 1.0
+  lpips_chunk: 0
+  lpips_max_views: 0
+  lpips_net: vgg
+  lpips_novel_only: false
+  lpips_ramp_end: 8000
+  lpips_ramp_start: 2000
+  mover_band_hi: 0.1
+  mover_band_lo: 0.03
+  occ_ramp_end: 8000
+  occ_ramp_start: 5000
+  reg_ramp_start: 500
+  w_bidir_distill: 0.0
+  w_covt: 0.001
+  w_depth: 0.0
+  w_depth_distill: 2.0
+  w_depth_gt: 0.0
+  w_depth_gt_ssim: 0.0
+  w_distort: 0.0
+  w_l1: 1.0
+  w_lpips: 0.5
+  w_lpips_alex: 0.0
+  w_mono: 0.0
+  w_mover_band: 0.0
+  w_ms3: 0.005
+  w_ms3_static: 0.0
+  w_mse: 0.0
+  w_normal: 0.0
+  w_occ: 0.001
+  w_omega: 0.002
+  w_scale: 0.0001
+  w_ssim: 0.2
+  w_static: 0.0
+magic_coverage: 0
+magic_num: 10
+magic_patch: 16
+ms3_deg: 2
+multiscale: false
+num_workers: 8
+omega_deg: 1
+optim:
+  backbone_lr_mult: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  grad_clip: 0.5
+  lr: 0.0001
+  max_steps: 80000
+  min_lr_ratio: 0.05
+  warmup_steps: 3000
+  weight_decay: 0.05
+output_dir: outputs/recipe/00_init_bidirectional
+renderer: 3dgs
+scene_mem_adapter: false
+scene_mem_gate_init: 0.0
+scene_mem_grid: 4
+scene_mem_novelty: 0.0
+scene_mem_tokens: 0
+seed: 0
+self_scale: false
+self_scale_warmup: 500
+static_bit: false
+train_backbone: true
+use_magic_predictor: false
+viz_every: 500
+wandb_project: ''
+warmstart_from: ''
+warmstart_old_ms3_deg: 2
+warmstart_old_omega_deg: 1

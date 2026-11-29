@@ -1,0 +1,68 @@
+# Three optimization steps on the packaged TUM RGB-D demo sample.
+# Uses the production causal trainer, full VGGT-Omega backbone and 2DGS renderer.
+# Launch: NPROC_PER_NODE=1 bash scripts/training/train.sh configs/training/demo.yaml
+base_checkpoint: checkpoints/vggt_omega_1b_512.pt
+output_dir: outputs/demo/training
+batch_size: 1
+num_workers: 0
+seed: 0
+log_every: 1
+viz_every: 3
+ckpt_every: 3
+ckpt_keep_last: 1
+wandb_project: ''
+
+gs_student: true
+train_backbone: true
+agg_use_checkpoint: true
+renderer: 2dgs
+ms3_deg: 4
+omega_deg: 2
+causal: true
+anchor_frames: 2
+causal_window_min: 2
+causal_window_max: 2
+anchor_scale: true
+align_cameras: true
+use_magic_predictor: true
+magic_num: 16
+magic_patch: 16
+magic_coverage: 4
+gs_scale_footprint: true
+gs_velocity_max: 2.0
+gs_ms3_downmax_mult: 8.0
+gs_omega_downmax_mult: 8.0
+gs_ms3_clamp: 0.0001
+gs_omega_clamp: 0.0001
+gs_duration_log: true
+gs_duration_max: 4000.0
+gs_duration_floor: 0.06
+
+data:
+  datasets:
+    - name: aria4dgt
+      root: data/demo
+      cache_root: cache/demo/training
+      samples_per_seq: 3
+      weight: 1.0
+  image_shape: [128, 128]
+  num_input: 4
+  num_target: 8
+  target_mode: superset
+  fps: 15.0
+  load_depth: false
+  load_flow: false
+
+optim:
+  lr: 0.00005
+  backbone_lr_mult: 0.1
+  max_steps: 3
+  warmup_steps: 0
+  grad_clip: 0.5
+
+loss:
+  w_mse: 0.0
+  w_l1: 1.0
+  w_ssim: 0.3
+  w_lpips: 0.0
+  w_depth: 0.0

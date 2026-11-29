@@ -1,0 +1,52 @@
+# EverScene dense inference checkpoint: https://huggingface.co/Ingra14m/EverScene
+# python scripts/evaluation/run_streaming.py --config configs/inference/dense.yaml
+# Also accepted by render_videos.py with --source and --output overrides.
+# Keys are CLI destination names; CLI flags override these defaults, including
+# --no-<flag> for booleans. Paths are relative to the working directory.
+base_ckpt: checkpoints/vggt_omega_1b_512.pt
+head_ckpt: checkpoints/everscene_dense.pt
+data_root: data/4dgt_eval
+dycheck_source_root: data/dycheck/iphone
+cache_root: cache/4dgt_eval
+output: outputs/streaming_eval_dense
+
+renderer: 2dgs
+align_cameras: true
+anchor_frames: 8
+window: 56
+anchor_scale_source: teacher
+anchor_scale_fit: true
+exposure_fit: false
+merge: none
+anytime_source: "off"
+render_chunk: 1
+
+# Gaussian decoding must match the checkpoint's training contract.
+magic_num: 256
+magic_patch: 16
+magic_coverage: 2
+pixel_color: true
+gaussian_stride: 1
+ms3_deg: 4
+omega_deg: 2
+gs_scale_min: 0.001
+gs_scale_max: 0.03
+gs_velocity_max: 2.0
+ms3_downmax_mult: 8.0
+omega_downmax_mult: 8.0
+ms3_clamp: 0.0001
+omega_clamp: 0.0001
+scale_footprint: true
+footprint_mult_min: 0.25
+footprint_mult_max: 8.0
+footprint_cap: 0.12
+duration_log: true
+duration_max: 4000.0
+duration_floor: 0.06
+static_bit: false
+keep_specials: false
+
+# Resolve the trained bounded-memory settings from checkpoint metadata.
+scene_mem_tokens: -1
+scene_mem_grid: -1
+scene_mem_novelty: -1.0

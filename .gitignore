@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+build/
+dist/
+
+# Data, weights and run outputs (see docs/data.md and docs/training.md)
+/data/
+/datasets/
+/iphone/
+/cache/
+/checkpoints/
+/outputs/
+/third_party/
+/wandb/
+/everscene_demo.zip
+/.cache/huggingface/
+*.pt
+*.pth
+*.safetensors
+*.mp4
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
